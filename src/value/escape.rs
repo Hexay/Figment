@@ -19,7 +19,7 @@ pub enum Error {
 }
 
 pub fn escape(string: &str) -> Result<Cow<'_, str>, Error> {
-    let mut chars = string.chars().enumerate();
+    let mut chars = string.char_indices();
     let mut output = Cow::from(string);
     while let Some((i, ch)) = chars.next() {
         match ch {
@@ -86,5 +86,17 @@ impl fmt::Display for Error {
             Error::InvalidEscapeValue(_, ch) => write!(f, "invalid escaped value `{:?}`", ch),
             Error::UnterminatedString(_) => write!(f, "unterminated"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::escape;
+
+    #[test]
+    fn escape_after_non_ascii() {
+        assert_eq!(escape(r"é\tb").unwrap(), "é\tb");
+        assert_eq!(escape(r#"Zoë said \"hi\""#).unwrap(), "Zoë said \"hi\"");
+        assert_eq!(escape(r"日本語\u00e9").unwrap(), "日本語é");
     }
 }
