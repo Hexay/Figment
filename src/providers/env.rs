@@ -144,7 +144,7 @@ impl Env {
             filter_map: Box::new(move |key| f(filter_map(key))),
             profile: self.profile,
             prefix: self.prefix,
-            lowercase: true,
+            lowercase: self.lowercase,
             ignore_empty: self.ignore_empty,
             parser_fn: self.parser_fn,
         }
@@ -756,5 +756,23 @@ impl Provider for Env {
         }
 
         Ok(self.profile.collect(dict))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Env;
+
+    #[test]
+    fn lowercase_is_kept_by_later_calls() {
+        crate::Jail::expect_with(|jail| {
+            jail.set_env("KEEP_Foo__barBaz", 1);
+            let env = Env::prefixed("KEEP_").lowercase(false);
+            let keys = |env: Env| env.iter().map(|(k, _)| k.to_string()).collect::<Vec<_>>();
+            assert_eq!(keys(env.clone()), ["Foo__barBaz"]);
+            assert_eq!(keys(env.clone().split("__")), ["Foo.barBaz"]);
+            assert_eq!(keys(env.ignore(&["other"])), ["Foo__barBaz"]);
+            Ok(())
+        });
     }
 }
